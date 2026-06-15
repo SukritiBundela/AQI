@@ -1,0 +1,11 @@
+requests
+pandas
+numpy
+matplotlib
+seaborn
+python-dotenv
+openpyxl
+scikit-learn
+joblib
+streamlit
+scipy
