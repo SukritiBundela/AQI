@@ -15,8 +15,6 @@ st.set_page_config(
 )
 
 
-# ── CSS ───────────────────────────────────────────────────────────────────────
-
 def load_css(filename: str) -> str:
     css_path = Path(__file__).parent / filename
     css_content = css_path.read_text(encoding="utf-8")
@@ -121,7 +119,6 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# ── CHART THEME ───────────────────────────────────────────────────────────────
 
 plt.rcParams.update({
     "figure.facecolor":  "#FFFFFF",
@@ -154,8 +151,6 @@ ENCODER_PATH  = BASE / "models/label_encoder.pkl"
 FEATURES_PATH = BASE / "models/feature_cols.pkl"
 
 
-# ── DATA ──────────────────────────────────────────────────────────────────────
-
 @st.cache_data
 def load_data() -> pd.DataFrame:
     df = pd.read_csv(DATA_PATH)
@@ -169,7 +164,6 @@ df       = load_data()
 city_col = "city" if "city" in df.columns else "city_name"
 
 
-# ── CONSTANTS ─────────────────────────────────────────────────────────────────
 
 POLLUTANTS = ["pm25", "pm10", "no2", "so2", "co", "o3"]
 
@@ -223,8 +217,6 @@ FEATURE_DISPLAY = {
 SEASON_ORDER   = ["Winter", "Spring", "Monsoon", "Post-Monsoon"]
 SAFE_THRESHOLD = 50
 
-
-# ── HELPERS ───────────────────────────────────────────────────────────────────
 
 def style_ax(ax, grid_axis="x"):
     for spine in ["top", "right", "left"]:
@@ -295,14 +287,12 @@ def build_forecast_features(
 def confidence_label(top_proba: float) -> tuple[str, str]:
     """Convert top-class probability into a plain-English confidence level and icon."""
     if top_proba >= 0.70:
-        return "High confidence", "✅"
+        return "High confidence"
     elif top_proba >= 0.45:
-        return "Moderate confidence", "🟡"
+        return "Moderate confidence"
     else:
-        return "Low confidence — conditions are borderline", "⚠️"
+        return "Low confidence — conditions are borderline"
 
-
-# ── SIDEBAR ───────────────────────────────────────────────────────────────────
 
 st.sidebar.markdown("---")
 
@@ -335,10 +325,6 @@ if fdf.empty:
     st.warning("No data matches the current filters. Adjust your selections to continue.")
     st.stop()
 
-
-# ════════════════════════════════════════════════════════════════════════════════
-# PAGE 1 — AIR QUALITY SUMMARY
-# ════════════════════════════════════════════════════════════════════════════════
 
 if page == "Air Quality Summary":
     st.title("Air Quality Summary")
@@ -437,9 +423,6 @@ if page == "Air Quality Summary":
         st.dataframe(top5, use_container_width=True)
 
 
-# ════════════════════════════════════════════════════════════════════════════════
-# PAGE 2 — COMPARE CITIES
-# ════════════════════════════════════════════════════════════════════════════════
 
 elif page == "Compare Cities":
     st.title("Compare Cities")
@@ -503,10 +486,6 @@ elif page == "Compare Cities":
     ranking_df.index = range(1, len(ranking_df) + 1)
     st.dataframe(ranking_df, use_container_width=True)
 
-
-# ════════════════════════════════════════════════════════════════════════════════
-# PAGE 3 — AIR QUALITY BY SEASON
-# ════════════════════════════════════════════════════════════════════════════════
 
 elif page == "Air Quality by Season":
     st.title("Air Quality by Season")
@@ -627,9 +606,6 @@ elif page == "Air Quality by Season":
             </div>""", unsafe_allow_html=True)
 
 
-# ════════════════════════════════════════════════════════════════════════════════
-# PAGE 4 — FORECAST TOMORROW'S AQI  (simplified for end users)
-# ════════════════════════════════════════════════════════════════════════════════
 
 elif page == "Forecast Tomorrow's AQI":
 
@@ -639,7 +615,6 @@ elif page == "Forecast Tomorrow's AQI":
     )
     st.markdown("---")
 
-    # ── Load model artifacts ─────────────────────────────────────────────────
     @st.cache_resource
     def load_model_artifacts():
         try:
@@ -655,25 +630,22 @@ elif page == "Forecast Tomorrow's AQI":
     if model is None:
         st.error(
             "Model files not found. Run `python run_pipeline.py` first to train the model.",
-            icon="🚫",
         )
         st.stop()
 
-    # ── Presets ──────────────────────────────────────────────────────────────
     st.subheader("Start with a scenario")
     st.caption("Load a typical day's readings to auto-fill the inputs, or enter your own values.")
 
     p1, p2, p3    = st.columns(3, gap="small")
     chosen_preset = None
-    if p1.button("🌿  Clean Day",    use_container_width=True): chosen_preset = "Clean Day"
-    if p2.button("🌤  Average Day",  use_container_width=True): chosen_preset = "Average Day"
-    if p3.button("🏭  Polluted Day", use_container_width=True): chosen_preset = "Polluted Day"
+    if p1.button("Clean Day",    use_container_width=True): chosen_preset = "Clean Day"
+    if p2.button("Average Day",  use_container_width=True): chosen_preset = "Average Day"
+    if p3.button("Polluted Day", use_container_width=True): chosen_preset = "Polluted Day"
 
     preset_vals = PRESETS.get(chosen_preset, PRESETS["Average Day"])
     if chosen_preset:
         st.info(f"Loaded: **{chosen_preset}** — adjust the values below if needed.")
 
-    # ── Input section ─────────────────────────────────────────────────────────
     st.markdown("---")
     st.subheader("Yesterday's sensor readings")
 
@@ -711,8 +683,7 @@ elif page == "Forecast Tomorrow's AQI":
             help="Forms when sunlight reacts with pollution.",
             min_value=0.0, max_value=1000.0, value=float(preset_vals["o3"]), step=1.0,
         )
-
-    # ── Optional AQI inputs ───────────────────────────────────────────────────
+        
     st.markdown("---")
     use_aqi = st.checkbox(
         "I also know yesterday's AQI score (improves accuracy)",
@@ -728,7 +699,6 @@ elif page == "Forecast Tomorrow's AQI":
         aqi_yesterday    = np.nan
         aqi_two_days_ago = np.nan
 
-    # ── Predict ──────────────────────────────────────────────────────────────
     st.markdown("---")
 
     if st.button("Forecast Tomorrow's Air Quality", use_container_width=True, type="primary"):
@@ -749,7 +719,6 @@ elif page == "Forecast Tomorrow's AQI":
         pred_cat = encoder.inverse_transform([pred_enc])[0]
         color    = AQI_COLORS.get(pred_cat, "#8B5CF6")
 
-        # ── Result card ──────────────────────────────────────────────────────
         st.markdown(
             f"""<div class="result-card" style="background: linear-gradient(135deg, {color}CC, {color});">
                 <p class="rc-label">Tomorrow's Forecast</p>
@@ -761,10 +730,8 @@ elif page == "Forecast Tomorrow's AQI":
             unsafe_allow_html=True,
         )
 
-        # ── Health advice ─────────────────────────────────────────────────────
         st.info(AQI_ADVICE.get(pred_cat, "Air quality information unavailable."))
 
-        # ── Confidence indicator (plain English, no ML jargon) ────────────────
         if hasattr(model, "predict_proba"):
             probas    = model.predict_proba(features_df)[0]
             top_proba = float(probas.max())
